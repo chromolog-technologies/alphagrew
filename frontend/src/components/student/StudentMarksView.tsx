@@ -14,7 +14,6 @@ import {
   FileText
 } from 'lucide-react';
 import { 
-  fetchStudentMarks, 
   fetchStudentAllResults, 
   fetchStudentSemesterGradeCard 
 } from '../../api/campusApi';
@@ -118,7 +117,6 @@ export const StudentMarksView: React.FC = () => {
 
   useEffect(() => {
     loadOfficialResults();
-    loadAssessmentMarks();
   }, []);
 
   const loadOfficialResults = async () => {
@@ -137,6 +135,11 @@ export const StudentMarksView: React.FC = () => {
           const firstId = sems[0].id;
           setSelectedSemesterId(firstId);
           await loadGradeCard(token, firstId);
+          await loadPublishedSubjectMarks(token, sems);
+        } else {
+          setMarks([]);
+          setPerformance([]);
+          setOverallPercentage('0');
         }
       }
     } catch (err: any) {
@@ -169,59 +172,47 @@ export const StudentMarksView: React.FC = () => {
     }
   };
 
-  const loadAssessmentMarks = async () => {
+  const loadPublishedSubjectMarks = async (token: string, semesters: PublishedSemester[]) => {
     try {
       setLoadingAssessment(true);
       setError(null);
-
-      const token = getTokenFromStorage();
-      if (!token) {
-        setError('Authentication required. Please log in.');
-        return;
-      }
-
-      const marksResponse = await fetchStudentMarks(token);
-
-      const allMarks = marksResponse?.data?.all_marks;
-      if (marksResponse.success && Array.isArray(allMarks)) {
-        const marksData = allMarks.map((mark: any) => ({
-          id: mark.id,
-          exam: mark.exam || 'Unknown Exam',
-          subject: mark.subject || 'Unknown Subject',
-          marksObtained: mark.marks_obtained || 0,
-          totalMarks: mark.total_marks || 100,
-          percentage: mark.percentage || 0,
-          grade: mark.grade || 'F',
-          date: mark.date || new Date().toISOString().split('T')[0],
-        }));
-        setMarks(marksData);
-        
-        const overall = marksResponse?.data?.overall_percentage;
-        setOverallPercentage(typeof overall === 'number' ? overall.toFixed(1) : '0');
-      }
-
-      const subjectPerformance = marksResponse?.data?.subject_performance;
-      if (marksResponse.success && Array.isArray(subjectPerformance)) {
-        const perfData = subjectPerformance.map((item: any) => {
-          const avgPercentage = item.average_percentage || 0;
-          let status: 'excellent' | 'good' | 'average' | 'needs-improvement' = 'needs-improvement';
-          if (avgPercentage >= 90) status = 'excellent';
-          else if (avgPercentage >= 75) status = 'good';
-          else if (avgPercentage >= 60) status = 'average';
-
-          return {
-            subject: item.subject_name || 'Unknown Subject',
-            exams: item.exams_taken || 0,
-            averagePercentage: avgPercentage,
-            bestGrade: item.best_grade || 'F',
-            status,
-          };
+      const cards = await Promise.all(
+        semesters.map((semester) => fetchStudentSemesterGradeCard(token, semester.id).catch(() => null)),
+      );
+      const marksData: ExamMark[] = [];
+      cards.forEach((res) => {
+        const data = res?.data;
+        if (!data?.subjects) return;
+        data.subjects.forEach((subject) => {
+          const obtained = Number(subject.totalMarks ?? 0);
+          const percentage = subject.gradePoint != null ? Math.round(Number(subject.gradePoint) * 10) : obtained;
+          marksData.push({
+            id: marksData.length + 1,
+            exam: data.semester?.name || 'Semester',
+            subject: subject.name,
+            marksObtained: obtained,
+            totalMarks: 100,
+            percentage,
+            grade: subject.grade || '',
+            date: (data.publishedAt || '').slice(0, 10),
+          });
         });
-        setPerformance(perfData);
-      }
-    } catch (err: any) {
-      console.error('Failed to fetch marks:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load marks data.');
+      });
+      setMarks(marksData);
+      setOverallPercentage(marksData.length ? (marksData.reduce((sum, mark) => sum + mark.percentage, 0) / marksData.length).toFixed(1) : '0');
+      const bySubject = new Map<string, ExamMark[]>();
+      marksData.forEach((mark) => {
+        const rows = bySubject.get(mark.subject) ?? [];
+        rows.push(mark);
+        bySubject.set(mark.subject, rows);
+      });
+      setPerformance([...bySubject.entries()].map(([subject, rows]) => {
+        const averagePercentage = rows.reduce((sum, mark) => sum + mark.percentage, 0) / rows.length;
+        const status: SubjectPerformance['status'] = averagePercentage >= 90 ? 'excellent' : averagePercentage >= 75 ? 'good' : averagePercentage >= 60 ? 'average' : 'needs-improvement';
+        return { subject, exams: rows.length, averagePercentage, bestGrade: rows[0]?.grade || '', status };
+      }));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load published marks.');
     } finally {
       setLoadingAssessment(false);
     }

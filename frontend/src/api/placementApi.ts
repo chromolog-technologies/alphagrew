@@ -91,6 +91,7 @@ export interface Application {
   student?: { id: number; name: string; registrationNumber: string; departmentCode: string; year: string; cgpa: number | null; email: string } | null;
   job?: { id: number; title: string; company: string | null; packageDisplay: string | null; status: JobStatus };
   events?: ApplicationEvent[];
+  assessmentScore?: number | null;
   roundResults?: { roundId: number; round: string | null; status: RoundResultStatus; score: number | null; feedback: string | null }[];
 }
 
@@ -114,6 +115,7 @@ export interface Job {
   company: { id: number; name: string; industry: string | null; website: string | null; logoUrl: string | null } | null;
   eligibility?: EligibilityRule[];
   assessment?: Assessment;
+  match?: { score: number; matchedSkills: string[]; missingSkills: string[]; reasons: string[] };
   application?: Application;
   counts?: Record<ApplicationStatus | 'total', number>;
 }

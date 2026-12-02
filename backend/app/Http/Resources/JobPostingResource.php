@@ -23,6 +23,9 @@ class JobPostingResource extends JsonResource
 
     public ?JobApplicationResource $application = null;
 
+    /** @var array<string, mixed>|null */
+    public ?array $match = null;
+
     public function toArray(Request $request): array
     {
         $lpa = fn (?int $paise) => $paise === null ? null : round($paise / 10_000_000, 2);
@@ -58,6 +61,7 @@ class JobPostingResource extends JsonResource
                 'value' => $rule->value,
             ])->values()),
             'assessment' => $this->when($this->assessment !== null, fn () => $this->assessment),
+            'match' => $this->when($this->match !== null, fn () => $this->match),
             'application' => $this->when($this->application !== null, fn () => $this->application),
             'counts' => $this->when($this->counts !== null, fn () => $this->counts),
             'updatedAt' => $this->updated_at?->toIso8601String(),

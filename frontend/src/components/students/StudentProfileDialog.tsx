@@ -8,6 +8,7 @@ import { ApiError } from '../../api/apiError';
 import { http } from '../../api/http';
 import { DOCUMENT_TYPES, documentsApi, useReviewDocument, useStudentDocuments } from '../../api/documentsApi';
 import { Alert, AlertDescription, Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Skeleton } from '../ui';
+import { StaffStudentCareer } from '../workflows/CareerInsightPanels';
 
 interface StudentProfile {
   name: string;
@@ -205,6 +206,7 @@ export function StudentProfileDialog({ student, canEdit, onClose }: StudentProfi
             </ul>
           )}
         </section>
+        {id ? <StaffStudentCareer studentId={id} /> : null}
       </DialogContent>
     </Dialog>
   );

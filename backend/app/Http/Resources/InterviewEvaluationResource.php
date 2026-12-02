@@ -27,6 +27,11 @@ class InterviewEvaluationResource extends JsonResource
             'rubricVersion' => $this->rubric_version,
             'modelName' => $this->model_name,
             'evaluatedAt' => $this->evaluated_at?->toIso8601String(),
+            'review' => $this->review_status ? [
+                'status' => $this->review_status,
+                'notes' => $this->review_notes,
+                'reviewedAt' => $this->reviewed_at?->toIso8601String(),
+            ] : null,
             'note' => 'Practice feedback to guide your preparation, not a hiring decision.',
         ];
     }

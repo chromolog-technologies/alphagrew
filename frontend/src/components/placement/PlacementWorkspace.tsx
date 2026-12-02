@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Ban, CalendarClock, Download, Pencil, Plus, Send, Trash2, Users } from 'lucide-react';
 import {
   APPLICATION_STATUS,
@@ -36,6 +36,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '../ui';
+import { ExportButton } from '../shared/ExportButton';
+import { workflowsApi, type ShortlistRow } from '../../api/workflowsApi';
 import { JobEditorSheet } from './JobEditorSheet';
 import { RecruiterAccountsDialog } from './RecruiterAccountsDialog';
 import { StatusBadge, deadlineHint, errorMessage, formatDate } from './placementUi';
@@ -75,7 +77,9 @@ export function PlacementWorkspace() {
               <h1 className="text-xl font-semibold tracking-tight text-foreground">Placement drives</h1>
               <p className="mt-0.5 text-sm text-muted-foreground">Create jobs with eligibility rules, publish them, and move candidates from application to placement.</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <ExportButton type="placement-annual" label="Annual register" />
+              <ExportButton type="placement-accreditation" label="Accreditation pack" />
               <Button type="button" variant="outline" onClick={() => setRecruitersOpen(true)}><Users size={16} /> Recruiter accounts</Button>
               <Button type="button" onClick={() => setEditing(null)}><Plus size={16} /> New job</Button>
             </div>
@@ -226,10 +230,12 @@ function JobDetail({ job, onBack, onEdit, onNotice }: { job: Job; onBack: () => 
           <TabsTrigger value="applications">Applications ({job.counts?.total ?? 0})</TabsTrigger>
           <TabsTrigger value="eligible">Eligible students</TabsTrigger>
           <TabsTrigger value="rounds">Rounds</TabsTrigger>
+          <TabsTrigger value="shortlist">Assessment shortlist</TabsTrigger>
         </TabsList>
         <TabsContent value="applications"><ApplicationsPanel job={job} onNotice={onNotice} /></TabsContent>
         <TabsContent value="eligible"><EligiblePanel job={job} onNotice={onNotice} /></TabsContent>
         <TabsContent value="rounds"><RoundsPanel job={job} onNotice={onNotice} /></TabsContent>
+        <TabsContent value="shortlist"><ShortlistPanel jobId={job.id} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -645,5 +651,28 @@ function RoundsPanel({ job, onNotice }: { job: Job; onNotice: (notice: Notice) =
         })
       )}
     </div>
+  );
+}
+
+function ShortlistPanel({ jobId }: { jobId: number }) {
+  const [rows, setRows] = useState<ShortlistRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    workflowsApi.shortlist(jobId).then((response) => setRows(response.data)).catch(() => setError('Shortlist scores could not be loaded.'));
+  }, [jobId]);
+
+  if (error) return <p className="text-sm text-destructive">{error}</p>;
+  if (rows.length === 0) return <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No assessment scores for this job yet. Publish a test linked to this job id.</p>;
+
+  return (
+    <ul className="space-y-2 text-sm">
+      {rows.map((row) => (
+        <li key={`${row.studentId}-${row.assessment}`} className="flex flex-wrap justify-between gap-2 rounded-lg border border-border p-3">
+          <span>{row.name} · {row.registrationNumber}</span>
+          <span>{row.percent}% {row.passed ? 'passed' : 'below pass mark'} · {row.applicationStatus ?? 'not applied'}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

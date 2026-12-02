@@ -35,6 +35,7 @@ class JobApplicationResource extends JsonResource
                 'note' => $this->offer_note,
             ] : null,
             'eligibilitySnapshot' => $this->eligibility_snapshot,
+            'assessmentScore' => $this->assessment_score === null ? null : (float) $this->assessment_score,
             'student' => $student ? [
                 'id' => $student->id,
                 'name' => $student->name,

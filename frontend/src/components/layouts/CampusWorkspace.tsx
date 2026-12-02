@@ -87,6 +87,8 @@ const DashboardHome = lazyNamed(() => import('../dashboards/DashboardHome'), 'Da
 const CustomFieldsModule = lazyNamed(() => import('../admin/CustomFieldsModule'), 'CustomFieldsModule');
 const CustomModuleRecordsView = lazyNamed(() => import('../modules/CustomModuleRecordsView'), 'CustomModuleRecordsView');
 const StudentJobsView = lazyNamed(() => import('../placement/StudentJobsView'), 'StudentJobsView');
+const AssessmentsView = lazyNamed(() => import('../workflows/AssessmentsView'), 'AssessmentsView');
+const FacultyInsight = lazyNamed(() => import('../workflows/CareerInsightPanels'), 'FacultyInsight');
 const PlacementWorkspace = lazyNamed(() => import('../placement/PlacementWorkspace'), 'PlacementWorkspace');
 const NotificationCenter = lazyNamed(() => import('../notifications/NotificationCenter'), 'NotificationCenter');
 const BatchesModule = lazyNamed(() => import('../admin/SetupModules'), 'BatchesModule');
@@ -4615,6 +4617,10 @@ export default function CampusWorkspace({
         return <ClassesModule />;
       case 'roles':
         return <RolesPermissionsModule />;
+      case 'class_preparation':
+        return <FacultyInsight />;
+      case 'assessments':
+        return <AssessmentsView mode={user.role === 'student' ? 'student' : 'staff'} />;
       case 'exams':
         // Real exams for everyone: admins and exam coordinators (marks.publish) schedule, other staff
         // read. The offline demo keeps the sample coordinator screen.

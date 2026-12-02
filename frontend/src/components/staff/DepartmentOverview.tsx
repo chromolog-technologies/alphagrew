@@ -6,6 +6,7 @@ import { BookOpen, CalendarClock, GraduationCap, TrendingUp, Users } from 'lucid
 import { ApiError } from '../../api/apiError';
 import { useDepartmentSummary } from '../../api/departmentPortalApi';
 import { Alert, AlertDescription, Card, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui';
+import { ClassPreparationPanel } from '../workflows/CareerInsightPanels';
 
 function Metric({ label, value, icon: Icon }: { label: string; value: string | number; icon: typeof Users }) {
   return (
@@ -119,6 +120,7 @@ export function DepartmentOverview({ departmentCode }: { departmentCode?: string
           )}
         </Card>
       </div>
+      <ClassPreparationPanel />
     </div>
   );
 }

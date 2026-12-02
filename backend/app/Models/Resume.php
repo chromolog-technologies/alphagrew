@@ -26,6 +26,7 @@ class Resume extends Model
         'mime_type',
         'parsed_text',
         'parsed_data',
+        'corrected_at',
         'status',
         'parse_error',
         'is_default',
@@ -38,6 +39,7 @@ class Resume extends Model
         return [
             'status' => ResumeStatus::class,
             'parsed_data' => 'array',
+            'corrected_at' => 'datetime',
             'is_default' => 'boolean',
             'file_size_bytes' => 'integer',
         ];

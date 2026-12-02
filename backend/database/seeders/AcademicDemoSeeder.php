@@ -109,7 +109,7 @@ class AcademicDemoSeeder extends Seeder
     {
         foreach ([
             'revaluation_requests', 'result_publishing_logs', 'student_academic_summaries', 'semester_results',
-            'mark_entries', 'attendance', 'subject_allocations', 'exams', 'mark_schemes', 'subjects',
+            'mark_entries', 'attendance', 'subject_allocations', 'exams', 'mark_schemes', 'class_student', 'classes', 'subjects',
             'courses', 'semesters', 'academic_years', 'grade_rules',
         ] as $table) {
             DB::table($table)->delete();
@@ -250,6 +250,20 @@ class AcademicDemoSeeder extends Seeder
                     'subject_id' => $subjectId, 'faculty_id' => $this->faculty[$department], 'semester_id' => $this->semesters[$term],
                     'allocated_from' => $start, 'allocated_to' => $isCurrent ? null : $end,
                 ]);
+            }
+
+            $classId = $this->insert('classes', [
+                'name' => "{$courseCode} A", 'code' => "{$courseCode}-A", 'course_id' => $courseId,
+                'semester_id' => $this->semesters[array_key_last(self::TERMS)], 'total_students' => 0,
+                'batch' => '2023-2027', 'admission_year' => 2023,
+            ]);
+            $assigned = $this->students($department)->map(fn (Student $student) => [
+                'class_id' => $classId, 'student_id' => $student->id, 'assigned_from' => '2026-06-01',
+                'assigned_to' => null, 'created_at' => now(), 'updated_at' => now(),
+            ])->all();
+            if ($assigned !== []) {
+                DB::table('class_student')->insert($assigned);
+                DB::table('classes')->where('id', $classId)->update(['total_students' => count($assigned)]);
             }
         }
     }

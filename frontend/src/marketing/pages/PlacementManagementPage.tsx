@@ -74,7 +74,7 @@ const PROCESS: { title: string; actor: string; body: string; capability: Capabil
   {
     title: 'Reports',
     actor: 'Institution',
-    body: 'Drive statistics and results by batch are in development. Downloadable report files are not built yet.',
+    body: 'Drive statistics are on the placement screens. Annual and accreditation reports download as CSV.',
     capability: 'analytics',
   },
 ];
@@ -292,7 +292,7 @@ export default function PlacementManagementPage() {
           title="What's real today"
           items={[
             <>Jobs, eligibility rules, applications, rounds, offers, placement policy checks, announcements and email notifications are in the current build.</>,
-            <>Placement reports are in development; downloadable report files are not built yet.</>,
+            <>Annual and accreditation placement reports download as CSV from Placement.</>,
             <>There is no SMS, and no integration with job portals, applicant tracking systems or ERPs.</>,
           ]}
         />

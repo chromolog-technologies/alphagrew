@@ -91,8 +91,8 @@ export const CAPABILITIES = {
   },
   resumeParsing: {
     name: 'Resume parsing',
-    status: 'building',
-    summary: 'Skills, projects, experience and education read from an uploaded resume. A screen to review and correct what was read is not built yet.',
+    status: 'available',
+    summary: 'Skills, projects, experience and education read from an uploaded resume. Students can correct what was read and compare it with a job description.',
   },
   resumeAnalysis: {
     name: 'Resume analysis',
@@ -128,8 +128,8 @@ export const CAPABILITIES = {
   },
   jobMatching: {
     name: 'Job matching',
-    status: 'planned',
-    summary: 'A match score and a personal feed of the roles that fit each student best.',
+    status: 'available',
+    summary: 'Each open role shows a match score from the student\'s skills and CGPA, and the job list can be sorted by that score.',
   },
 
   // Placement operations
@@ -157,18 +157,18 @@ export const CAPABILITIES = {
   },
   interviewFeedback: {
     name: 'Interview feedback reports',
-    status: 'building',
-    summary: 'Rubric scores with reasons and suggestions after each interview; staff review is planned.',
+    status: 'available',
+    summary: 'Rubric scores with reasons and suggestions after each interview. Staff can accept or flag a report with notes.',
   },
   aiInterviewVoice: {
     name: 'AI mock interviews (voice)',
     status: 'building',
-    summary: 'Server-side speech transcription exists but is not yet available in the interview screen. There is no video interview.',
+    summary: 'The interview screen can record an answer and send it for transcription. Transcription runs only when a speech service is configured. There is no video interview.',
   },
   assessments: {
     name: 'Assessments',
-    status: 'planned',
-    summary: 'Aptitude and technical tests from a question bank, with results that feed shortlists.',
+    status: 'available',
+    summary: 'Aptitude and technical tests from a question bank. A score linked to a job is ranked on that job\'s shortlist.',
   },
 
   // Career readiness insights
@@ -189,19 +189,19 @@ export const CAPABILITIES = {
   },
   batchInsights: {
     name: 'Batch skill-gap insights',
-    status: 'planned',
-    summary: 'Which skills most of a batch is missing, so training can be planned before the season.',
+    status: 'available',
+    summary: 'Department reports list the skills most often marked as a gap or missing in interview reports.',
   },
 
   facultyInsights: {
     name: 'Faculty view of student preparation',
-    status: 'planned',
-    summary: "Faculty see their own classes' interview practice and resume progress, as their role allows.",
+    status: 'available',
+    summary: 'Faculty see each student in a class with their latest interview score, resume status and readiness.',
   },
   mentorNotes: {
     name: 'Mentor notes and follow-ups',
-    status: 'planned',
-    summary: 'Faculty record guidance for a student and follow up on agreed actions.',
+    status: 'available',
+    summary: 'Faculty record guidance on a student profile and set a follow-up date.',
   },
 
   // Notifications and reporting
@@ -217,8 +217,8 @@ export const CAPABILITIES = {
   },
   analytics: {
     name: 'Placement reports',
-    status: 'building',
-    summary: 'Placement summaries by department today; exports for annual reports and accreditation planned.',
+    status: 'available',
+    summary: 'Department summaries, plus CSV downloads of the annual placement register and an accreditation pack by department.',
   },
   auditLog: {
     name: 'Audit log',

@@ -14,6 +14,7 @@ class ResumeDetailResource extends ResumeResource
         return [
             ...parent::toArray($request),
             'parsedData' => $this->parsed_data,
+            'correctedAt' => $this->corrected_at?->toIso8601String(),
             'overallScore' => $this->analysis?->overall_score,
         ];
     }

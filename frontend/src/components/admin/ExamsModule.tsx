@@ -6,6 +6,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Clock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ExamSeatingDialog } from '../workflows/ExamSeatingDialog';
 import { ApiError } from '../../api/apiError';
 import { apiCall, semesterApi } from '../../api/apiClient';
 import {
@@ -82,6 +83,7 @@ const asList = (response: unknown): Option[] =>
 const day = (iso: string) => iso.slice(0, 10);
 
 export function ExamsModule({ canManage = true }: { canManage?: boolean }) {
+  const [seatingExam, setSeatingExam] = useState<Exam | null>(null);
   const exams = useExams();
   const types = useExamTypes();
   const subjects = useQuery({ queryKey: ['subjects', 'options'], queryFn: () => apiCall('/subjects').then(asList) });
@@ -226,7 +228,7 @@ export function ExamsModule({ canManage = true }: { canManage?: boolean }) {
                   <TableHead>Venue</TableHead>
                   <TableHead>Max marks</TableHead>
                   <TableHead>Status</TableHead>
-                  {canManage ? <TableHead className="text-right">Actions</TableHead> : null}
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -251,25 +253,28 @@ export function ExamsModule({ canManage = true }: { canManage?: boolean }) {
                     <TableCell>
                       <Badge variant={statusVariant[exam.status] ?? 'secondary'}>{EXAM_STATUSES.find((s) => s.value === exam.status)?.label ?? exam.status}</Badge>
                     </TableCell>
-                    {canManage ? (
-                      <TableCell className="text-right">
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${exam.name}`} onClick={() => openEdit(exam)}>
-                          <Pencil size={14} />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Delete ${exam.name}`}
-                          onClick={() => {
-                            remove.reset();
-                            setDeleting(exam);
-                          }}
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </TableCell>
-                    ) : null}
+                    <TableCell className="text-right">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setSeatingExam(exam)}>Seating</Button>
+                      {canManage ? (
+                        <>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${exam.name}`} onClick={() => openEdit(exam)}>
+                            <Pencil size={14} />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Delete ${exam.name}`}
+                            onClick={() => {
+                              remove.reset();
+                              setDeleting(exam);
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </>
+                      ) : null}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -432,6 +437,13 @@ export function ExamsModule({ canManage = true }: { canManage?: boolean }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ExamSeatingDialog
+        examId={seatingExam?.id ?? null}
+        examName={seatingExam?.name ?? ''}
+        open={seatingExam !== null}
+        canAllocate={canManage}
+        onClose={() => setSeatingExam(null)}
+      />
     </div>
   );
 }

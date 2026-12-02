@@ -217,11 +217,11 @@ const FAQS: FaqItem[] = [
   },
   {
     question: 'What happens when there is no data for a part of the score?',
-    text: 'That part is left out and the remaining weights are rescaled. Assessments are not built yet, so today the indicator uses resume, academics and interviews.',
+    text: 'That part is left out and the remaining weights are rescaled. The readiness indicator uses resume, academics and interviews. Assessment scores are stored on the job application and shortlist.',
     answer: (
       <p>
-        That part is left out and the remaining weights are rescaled, rather than counted as zero. Assessments are not built yet,
-        so today the indicator uses resume, academics and interviews.
+        That part is left out and the remaining weights are rescaled, rather than counted as zero. The readiness indicator uses
+        resume, academics and interviews. Assessment scores are stored on the job application and ranked on the shortlist.
       </p>
     ),
   },
@@ -287,8 +287,8 @@ export default function CareerIntelligencePage() {
         <BuildNote
           title="What's real today"
           items={[
-            <>The readiness indicator, skill-gap view and practice suggestions are in development, built on the student profile and mock interviews.</>,
-            <>Assessments are not built, so they are not counted yet. Opportunity fit and batch skill gaps are planned.</>,
+            <>The readiness indicator, skill-gap view and practice suggestions are built on the student profile and mock interviews.</>,
+            <>Aptitude and technical assessments score a linked job application. Job match and department skill gaps are available.</>,
             <>Readiness and skill gaps are rule-based calculations, not AI predictions.</>,
           ]}
         />

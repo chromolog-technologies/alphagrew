@@ -6,7 +6,7 @@ import { ApiError } from './apiError';
 import { apiBaseUrl, getStoredToken } from './core';
 import { withQuery } from './http';
 
-export type ExportType = 'students' | 'staff' | 'attendance' | 'results';
+export type ExportType = 'students' | 'staff' | 'attendance' | 'results' | 'placement-annual' | 'placement-accreditation';
 
 export async function downloadExport(type: ExportType, query: Record<string, string | number | undefined> = {}): Promise<void> {
   const response = await fetch(`${apiBaseUrl}${withQuery(`/exports/${type}`, query)}`, {

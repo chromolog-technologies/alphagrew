@@ -22,6 +22,7 @@ class JobApplication extends Model
         'resume_id',
         'status',
         'eligibility_snapshot',
+        'assessment_score',
         'applied_at',
         'withdrawn_at',
         'decided_at',
@@ -37,6 +38,7 @@ class JobApplication extends Model
         return [
             'status' => ApplicationStatus::class,
             'eligibility_snapshot' => 'array',
+            'assessment_score' => 'float',
             'applied_at' => 'datetime',
             'withdrawn_at' => 'datetime',
             'decided_at' => 'datetime',

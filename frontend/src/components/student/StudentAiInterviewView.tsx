@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   Play,
@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Loader,
   Send,
+  Mic,
   Target,
   Check,
   Eye,
@@ -86,6 +87,8 @@ export const StudentAiInterviewView: React.FC = () => {
   const [activeSession, setActiveSession] = useState<InterviewSession | null>(null);
   const [currentTurn, setCurrentTurn] = useState<InterviewTurn | null>(null);
   const [turnAnswer, setTurnAnswer] = useState('');
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
   const [answering, setAnswering] = useState(false);
 
   // Evaluation & Skill Gap Modal State
@@ -210,8 +213,9 @@ export const StudentAiInterviewView: React.FC = () => {
     }
   };
 
-  const handleAnswerTurn = async () => {
-    if (!token || !activeSession || !currentTurn || !turnAnswer.trim()) return;
+  const submitTurn = async (audio?: File) => {
+    if (!token || !activeSession || !currentTurn) return;
+    if (!audio && !turnAnswer.trim()) return;
 
     try {
       setAnswering(true);
@@ -221,7 +225,8 @@ export const StudentAiInterviewView: React.FC = () => {
         token,
         activeSession.id,
         currentTurn.id,
-        turnAnswer.trim(),
+        turnAnswer.trim() || undefined,
+        audio,
       );
 
       setTurnAnswer('');
@@ -236,6 +241,35 @@ export const StudentAiInterviewView: React.FC = () => {
       setError(err.message || 'Failed to submit answer.');
     } finally {
       setAnswering(false);
+    }
+  };
+
+  const handleAnswerTurn = () => submitTurn();
+
+  const toggleRecording = async () => {
+    if (!token || !activeSession || !currentTurn) return;
+    if (recording && recorderRef.current) {
+      recorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const media = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      media.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+      media.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const file = new File(chunks, 'answer.webm', { type: media.mimeType || 'audio/webm' });
+        void submitTurn(file);
+      };
+      media.start();
+      recorderRef.current = media;
+      setRecording(true);
+    } catch {
+      setError('The microphone could not be started. Type your answer instead.');
     }
   };
 
@@ -413,6 +447,16 @@ export const StudentAiInterviewView: React.FC = () => {
 
             {/* Action Row */}
             <div className="flex justify-end gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={toggleRecording}
+                disabled={answering}
+                className="rounded-xl px-4 h-11 text-sm font-semibold"
+              >
+                <Mic size={16} className="mr-2" />
+                {recording ? 'Stop and send' : 'Record answer'}
+              </Button>
               <Button
                 onClick={handleAnswerTurn}
                 disabled={answering || !turnAnswer.trim()}

@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { ApiError } from '../../api/apiError';
 import { useDepartmentReports } from '../../api/departmentPortalApi';
 import { ExportButton } from '../shared/ExportButton';
+import { SkillGapPanel } from '../workflows/CareerInsightPanels';
 import { Alert, AlertDescription, Card, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui';
 
-type Tab = 'academic' | 'attendance' | 'placement';
+type Tab = 'academic' | 'attendance' | 'placement' | 'skills';
 
 const pct = (value: number | null) => (value === null ? '—' : `${value}%`);
 
@@ -43,6 +44,7 @@ export function HODReportsAnalytics({ departmentCode }: { departmentCode?: strin
             ['academic', 'Academic performance'],
             ['attendance', 'Attendance'],
             ['placement', 'Placement'],
+            ['skills', 'Skill gaps'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -142,6 +144,8 @@ export function HODReportsAnalytics({ departmentCode }: { departmentCode?: strin
           </Card>
         </div>
       ) : null}
+
+      {tab === 'skills' ? <SkillGapPanel /> : null}
     </div>
   );
 }

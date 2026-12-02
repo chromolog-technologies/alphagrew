@@ -23,6 +23,9 @@ use App\Http\Controllers\Api\V1\CampusController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\AcademicYearController;
+use App\Http\Controllers\Api\V1\AssessmentController;
+use App\Http\Controllers\Api\V1\CareerInsightController;
+use App\Http\Controllers\Api\V1\ExamSeatingController;
 use App\Http\Controllers\Api\V1\ClassController;
 use App\Http\Controllers\Api\V1\CustomFieldController;
 use App\Http\Controllers\Api\V1\DepartmentPortalController;
@@ -318,7 +321,7 @@ Route::prefix('v1')->group(function (): void {
 
         // CSV exports of what the user can see; permissions and scoping in the controller.
         Route::get('/exports/{type}', [ExportController::class, 'show'])
-            ->whereIn('type', ['students', 'staff', 'attendance', 'results'])
+            ->whereIn('type', ['students', 'staff', 'attendance', 'results', 'placement-annual', 'placement-accreditation'])
             ->middleware('throttle:exports');
 
         // CSV imports (dry run with ?dryRun=1) and their templates; permissions checked in the controller.
@@ -331,6 +334,7 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('department-portal')->group(function (): void {
             Route::get('/summary', [DepartmentPortalController::class, 'summary']);
             Route::get('/reports', [DepartmentPortalController::class, 'reports']);
+            Route::get('/skill-gaps', [CareerInsightController::class, 'skillGaps']);
             Route::get('/staff', [DepartmentPortalController::class, 'staff']);
             Route::post('/staff', [DepartmentPortalController::class, 'storeStaff']);
             Route::put('/staff/{staff}', [DepartmentPortalController::class, 'updateStaff'])->whereNumber('staff');
@@ -344,11 +348,13 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/academic-years', [AcademicYearController::class, 'store'])->middleware($academicManage);
         Route::put('/academic-years/{academicYear}', [AcademicYearController::class, 'update'])->whereNumber('academicYear')->middleware($academicManage);
         Route::delete('/academic-years/{academicYear}', [AcademicYearController::class, 'destroy'])->whereNumber('academicYear')->middleware($academicManage);
-        Route::get('/classes', [ClassController::class, 'index'])->middleware($academicView);
+        $classView = 'permission:'.CampusPermission::CLASSES_VIEW.'|'.CampusPermission::DEPARTMENTS_VIEW.',sanctum';
+        Route::get('/classes', [ClassController::class, 'index'])->middleware($classView);
         Route::post('/classes', [ClassController::class, 'store'])->middleware($academicManage);
         Route::put('/classes/{class}', [ClassController::class, 'update'])->whereNumber('class')->middleware($academicManage);
         Route::delete('/classes/{class}', [ClassController::class, 'destroy'])->whereNumber('class')->middleware($academicManage);
         Route::get('/classes/{class}/students', [ClassController::class, 'students'])->whereNumber('class')->middleware($academicView);
+        Route::get('/classes/{class}/preparation', [CareerInsightController::class, 'classPreparation'])->whereNumber('class')->middleware($classView);
         Route::put('/classes/{class}/students', [ClassController::class, 'syncStudents'])->whereNumber('class')->middleware($academicManage);
         // Timetables per class; staff read their own with ?mine=1.
         Route::get('/timetables', [ClassTimetableController::class, 'index']);
@@ -443,6 +449,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/resumes', [ResumeController::class, 'store'])->middleware([$resumes, 'throttle:uploads']);
             Route::get('/resumes/{resume}', [ResumeController::class, 'show'])->whereNumber('resume')->middleware($resumes);
             Route::get('/resumes/{resume}/analysis', [ResumeController::class, 'analysis'])->whereNumber('resume')->middleware($resumes);
+            Route::put('/resumes/{resume}/parsed', [ResumeController::class, 'correct'])->whereNumber('resume')->middleware($resumes);
+            Route::post('/resumes/{resume}/compare', [ResumeController::class, 'compare'])->whereNumber('resume')->middleware($resumes);
             Route::get('/resumes/{resume}/download', [ResumeController::class, 'download'])->whereNumber('resume')->middleware($resumes);
             Route::post('/resumes/{resume}/analysis', [ResumeController::class, 'queueAnalysis'])->whereNumber('resume')->middleware([$resumes, 'throttle:ai']);
             Route::delete('/resumes/{resume}', [ResumeController::class, 'destroy'])->whereNumber('resume')->middleware($resumes);
@@ -475,6 +483,30 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('/skills', [SkillController::class, 'index'])
             ->middleware('permission:'.CampusPermission::PROFILE_VIEW.',sanctum');
+        Route::get('/students/{student}/interviews', [CareerInsightController::class, 'interviews'])
+            ->whereNumber('student')
+            ->middleware('permission:'.CampusPermission::STUDENTS_VIEW.',sanctum');
+        Route::get('/students/{student}/mentor-notes', [CareerInsightController::class, 'notes'])
+            ->whereNumber('student')
+            ->middleware('permission:'.CampusPermission::STUDENTS_VIEW.',sanctum');
+        Route::post('/students/{student}/mentor-notes', [CareerInsightController::class, 'storeNote'])
+            ->whereNumber('student')
+            ->middleware('permission:'.CampusPermission::STUDENTS_VIEW.',sanctum');
+        Route::post('/interviews/{interview}/review', [CareerInsightController::class, 'reviewInterview'])
+            ->whereNumber('interview')
+            ->middleware('permission:'.CampusPermission::STUDENTS_VIEW.',sanctum');
+
+        $assessmentView = 'permission:'.CampusPermission::MARKS_VIEW.',sanctum';
+        $assessmentAuthor = 'permission:'.CampusPermission::MARKS_CREATE.',sanctum';
+        Route::get('/assessment-questions', [AssessmentController::class, 'questions'])->middleware($assessmentAuthor);
+        Route::post('/assessment-questions', [AssessmentController::class, 'storeQuestion'])->middleware($assessmentAuthor);
+        Route::delete('/assessment-questions/{question}', [AssessmentController::class, 'destroyQuestion'])->whereNumber('question')->middleware($assessmentAuthor);
+        Route::get('/assessments', [AssessmentController::class, 'index'])->middleware($assessmentView);
+        Route::post('/assessments', [AssessmentController::class, 'store'])->middleware($assessmentAuthor);
+        Route::post('/assessments/{assessment}/publish', [AssessmentController::class, 'publish'])->whereNumber('assessment')->middleware($assessmentAuthor);
+        Route::get('/assessments/{assessment}', [AssessmentController::class, 'show'])->whereNumber('assessment')->middleware($assessmentView);
+        Route::post('/assessments/{assessment}/submit', [AssessmentController::class, 'submit'])->whereNumber('assessment')->middleware($assessmentView);
+
         Route::get('/students/{student}/profile', [StudentProfileController::class, 'showForStaff'])
             ->whereNumber('student')
             ->middleware('permission:'.CampusPermission::STUDENTS_VIEW.',sanctum');
@@ -579,6 +611,7 @@ Route::prefix('v1')->group(function (): void {
         // Officer-side reads: students also hold placement.view, but must not see other applicants.
         $placementStaff = 'permission:'.CampusPermission::PLACEMENT_VIEW_RESULTS.',sanctum';
 
+        Route::get('/students/me/jobs/feed', [StudentJobController::class, 'feed'])->middleware($placementView);
         Route::get('/students/me/jobs', [StudentJobController::class, 'index'])->middleware($placementView);
         Route::get('/students/me/jobs/{job}', [StudentJobController::class, 'show'])->whereNumber('job')->middleware($placementView);
         Route::post('/students/me/jobs/{job}/apply', [StudentJobController::class, 'apply'])->whereNumber('job')->middleware([$placementApply, 'verified']);
@@ -599,6 +632,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/jobs/{job}/close', [PlacementJobController::class, 'close'])->whereNumber('job')->middleware($placementManage);
             Route::get('/jobs/{job}/eligible-students', [PlacementJobController::class, 'eligibleStudents'])->whereNumber('job')->middleware($placementStaff);
             Route::get('/jobs/{job}/applications', [PlacementJobController::class, 'applications'])->whereNumber('job')->middleware($placementStaff);
+            Route::get('/jobs/{job}/shortlist', [AssessmentController::class, 'shortlist'])->whereNumber('job')->middleware($placementStaff);
             Route::post('/applications/status', [PlacementJobController::class, 'updateStatus'])->middleware($placementManage);
             Route::post('/applications/{application}/offer', [PlacementJobController::class, 'offer'])->whereNumber('application')->middleware($placementManage);
             Route::get('/jobs/{job}/rounds', [PlacementJobController::class, 'rounds'])->whereNumber('job')->middleware($placementStaff);
@@ -847,6 +881,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/exams', [ExamController::class, 'index'])->middleware($marksView);
         Route::get('/exam-types', [ExamController::class, 'types'])->middleware($marksView);
         Route::get('/exams/{exam}', [ExamController::class, 'show'])->whereNumber('exam')->middleware($marksView);
+        Route::get('/exam-halls', [ExamSeatingController::class, 'halls'])->middleware($marksView);
+        Route::get('/exams/{exam}/seating', [ExamSeatingController::class, 'show'])->whereNumber('exam')->middleware($marksView);
+        Route::post('/exams/{exam}/seating', [ExamSeatingController::class, 'allocate'])->whereNumber('exam');
+        Route::get('/students/me/exams/{exam}/seat', [ExamSeatingController::class, 'mine'])->whereNumber('exam')->middleware($marksView);
         Route::post('/exams', [ExamController::class, 'store']);
         Route::put('/exams/{exam}', [ExamController::class, 'update'])->whereNumber('exam');
         Route::delete('/exams/{exam}', [ExamController::class, 'destroy'])->whereNumber('exam');

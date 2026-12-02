@@ -56,6 +56,7 @@ import {
   type ResumeAnalysisRecord
 } from '../../api/campusApi';
 import { getStoredAuthToken } from '../../utils/auth';
+import { ResumeReviewDialog } from '../workflows/ResumeReviewDialog';
 import { StudentAiInterviewView } from './StudentAiInterviewView';
 
 function getTokenFromStorage(): string | null {
@@ -157,6 +158,7 @@ export const StudentCareerProfile: React.FC = () => {
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadingResume, setUploadingResume] = useState(false);
   const [analysisModalOpen, setAnalysisModalOpen] = useState(false);
+  const [reviewResumeId, setReviewResumeId] = useState<number | null>(null);
   const [selectedAnalysis, setSelectedAnalysis] = useState<ResumeAnalysisRecord | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
 
@@ -1441,6 +1443,13 @@ export const StudentCareerProfile: React.FC = () => {
                             <Sparkles size={13} />
                             ATS Scorecard
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setReviewResumeId(resume.id)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition"
+                          >
+                            Review & compare
+                          </button>
                         </div>
 
                         <button
@@ -1470,6 +1479,7 @@ export const StudentCareerProfile: React.FC = () => {
           </div>
 
           {/* Analysis Dialog Modal */}
+          <ResumeReviewDialog resumeId={reviewResumeId} open={reviewResumeId !== null} onClose={() => setReviewResumeId(null)} />
           {analysisModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
               <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto">

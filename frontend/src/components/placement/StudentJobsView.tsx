@@ -22,6 +22,7 @@ export function StudentJobsView() {
   const [tab, setTab] = useState('jobs');
   const [search, setSearch] = useState('');
   const [onlyEligible, setOnlyEligible] = useState(false);
+  const [bestMatch, setBestMatch] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const apply = usePlacementMutation((jobId: number) => placementApi.apply(jobId));
@@ -34,8 +35,8 @@ export function StudentJobsView() {
       if (onlyEligible && !job.assessment?.canApply && !job.application) return false;
       if (!term) return true;
       return [job.title, job.company?.name, job.location, ...job.requiredSkills].some((value) => value?.toLowerCase().includes(term));
-    });
-  }, [jobs.data, search, onlyEligible]);
+    }).sort((a, b) => bestMatch ? (b.match?.score ?? 0) - (a.match?.score ?? 0) : 0);
+  }, [jobs.data, search, onlyEligible, bestMatch]);
 
   const pendingOffers = (applications.data ?? []).filter((application) => application.status === 'offered');
 
@@ -116,6 +117,10 @@ export function StudentJobsView() {
               <input type="checkbox" checked={onlyEligible} onChange={(event) => setOnlyEligible(event.target.checked)} className="h-4 w-4 accent-primary" />
               Only jobs I can apply to
             </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={bestMatch} onChange={(event) => setBestMatch(event.target.checked)} className="h-4 w-4 accent-primary" />
+              Best match first
+            </label>
           </div>
 
           {jobs.isPending ? (
@@ -162,7 +167,7 @@ function JobCard({ job, onApply, applying }: { job: Job; onApply: () => void; ap
             <Building2 size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">{job.title}</h2>
+            <h2 className="truncate text-sm font-semibold text-foreground">{job.title}{job.match ? <span className="ml-2 text-xs font-medium text-primary">{job.match.score}% match</span> : null}</h2>
             <p className="truncate text-sm text-muted-foreground">{job.company?.name ?? 'Company'}</p>
           </div>
         </div>
@@ -187,6 +192,8 @@ function JobCard({ job, onApply, applying }: { job: Job; onApply: () => void; ap
           <dd>{job.applyDeadline ? `Apply by ${formatDate(job.applyDeadline)}${hint ? ` · ${hint}` : ''}` : 'No deadline'}</dd>
         </div>
       </dl>
+
+      {job.match?.reasons?.length ? <p className="mt-3 text-xs text-muted-foreground">{job.match.reasons[0]}</p> : null}
 
       {job.requiredSkills.length ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
