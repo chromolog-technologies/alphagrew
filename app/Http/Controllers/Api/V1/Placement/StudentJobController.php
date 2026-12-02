@@ -14,6 +14,7 @@ use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\Student;
 use App\Services\Audit\AuditLogger;
+use App\Services\Placement\JobMatcher;
 use App\Services\Placement\PlacementGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,8 +25,11 @@ use Illuminate\Http\Request;
  */
 class StudentJobController extends Controller
 {
-    public function __construct(private readonly PlacementGate $gate, private readonly AuditLogger $audit)
-    {
+    public function __construct(
+        private readonly PlacementGate $gate,
+        private readonly AuditLogger $audit,
+        private readonly JobMatcher $matcher,
+    ) {
     }
 
     /** GET /students/me/jobs — published jobs (and closed ones the student applied to). */
@@ -41,10 +45,23 @@ class StudentJobController extends Controller
             ->orderBy('apply_deadline')
             ->get();
 
+        $presented = $jobs->map(fn (JobPosting $job) => $this->present($student, $job, $applications->get($job->id)));
+        if ($request->query('sort') === 'match') {
+            $presented = $presented->sortByDesc(fn (JobPostingResource $job) => $job->match['score'] ?? 0);
+        }
+
         return response()->json([
-            'data' => $jobs->map(fn (JobPosting $job) => $this->present($student, $job, $applications->get($job->id)))->values(),
+            'data' => $presented->values(),
             'placement' => $this->placementState($student),
         ]);
+    }
+
+    /** GET /students/me/jobs/feed — open roles ordered by match score. */
+    public function feed(Request $request): JsonResponse
+    {
+        $request->query->set('sort', 'match');
+
+        return $this->index($request);
     }
 
     public function show(Request $request, JobPosting $job): JsonResponse
@@ -122,6 +139,7 @@ class StudentJobController extends Controller
     {
         $resource = new JobPostingResource($job);
         $resource->assessment = $this->gate->assess($student, $job);
+        $resource->match = $this->matcher->score($student, $job);
         $resource->application = $application ? new JobApplicationResource($application) : null;
 
         return $resource;

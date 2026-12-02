@@ -12,7 +12,11 @@ use App\Http\Resources\ResumeAnalysisResource;
 use App\Http\Resources\ResumeDetailResource;
 use App\Http\Resources\ResumeResource;
 use App\Jobs\AnalyzeResumeJob;
+use App\Models\JobPosting;
 use App\Models\Resume;
+use App\Models\StudentSkill;
+use App\Services\Resumes\ResumeComparer;
+use App\Services\Skills\SkillResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -75,6 +79,69 @@ class ResumeController extends Controller
     public function file(Resume $resume): StreamedResponse
     {
         return Storage::disk(config('ai.resumes.disk'))->response($this->storedFile($resume));
+    }
+
+    /**
+     * PUT /students/me/resumes/{resume}/parsed — the student corrects what the parser read.
+     * Named skills are added to the profile when they are not already there.
+     */
+    public function correct(OwnStudentRequest $request, Resume $resume, SkillResolver $skills): JsonResponse
+    {
+        $request->ownRecord('resume');
+        abort_unless($resume->status === ResumeStatus::Parsed, 422, 'The resume has not been parsed yet.');
+
+        $data = $request->validate([
+            'education' => ['present', 'array', 'max:20'],
+            'skills' => ['present', 'array', 'max:80'],
+            'experience' => ['present', 'array', 'max:20'],
+            'projects' => ['present', 'array', 'max:20'],
+        ]);
+
+        $resume->update([
+            'parsed_data' => [
+                'education' => array_values($data['education']),
+                'skills' => array_values($data['skills']),
+                'experience' => array_values($data['experience']),
+                'projects' => array_values($data['projects']),
+            ],
+            'corrected_at' => now(),
+        ]);
+
+        $student = $request->student();
+        foreach ($data['skills'] as $skill) {
+            $name = is_string($skill) ? $skill : (is_array($skill) ? ($skill['name'] ?? null) : null);
+            if (! is_string($name) || trim($name) === '') {
+                continue;
+            }
+            $resolved = $skills->resolve($name, (int) $resume->institution_id);
+            if ($resolved === null) {
+                continue;
+            }
+            StudentSkill::query()->firstOrCreate(
+                ['student_id' => $student->id, 'skill_id' => $resolved->id],
+                ['source' => StudentSkill::SOURCE_RESUME, 'level' => 3, 'last_evidence_at' => now()],
+            );
+        }
+
+        return response()->json(['data' => new ResumeDetailResource($resume->fresh('analysis'))]);
+    }
+
+    /** POST /students/me/resumes/{resume}/compare — overlap with a campus job or a pasted description. */
+    public function compare(OwnStudentRequest $request, Resume $resume, ResumeComparer $comparer): JsonResponse
+    {
+        $request->ownRecord('resume');
+        abort_unless($resume->status === ResumeStatus::Parsed, 422, 'The resume has not been parsed yet.');
+
+        $input = $request->validate([
+            'jobPostingId' => ['nullable', 'integer', 'required_without:jobDescription'],
+            'jobDescription' => ['nullable', 'string', 'max:8000', 'required_without:jobPostingId'],
+        ]);
+
+        $job = isset($input['jobPostingId'])
+            ? JobPosting::query()->where('status', '!=', 'draft')->findOrFail($input['jobPostingId'])
+            : null;
+
+        return response()->json(['data' => $comparer->compare($resume, $job, $input['jobDescription'] ?? null)]);
     }
 
     /** POST /students/me/resumes/{resume}/analysis — queue another analysis after parsing. */

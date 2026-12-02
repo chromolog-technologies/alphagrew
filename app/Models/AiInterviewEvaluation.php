@@ -25,6 +25,10 @@ class AiInterviewEvaluation extends Model
         'rubric_version',
         'model_name',
         'evaluated_at',
+        'review_status',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     protected function casts(): array
@@ -38,6 +42,7 @@ class AiInterviewEvaluation extends Model
             'per_turn_evaluations' => 'array',
             'recommendations' => 'array',
             'evaluated_at' => 'datetime',
+            'reviewed_at' => 'datetime',
         ];
     }
 

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\MarkStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\JobApplication;
 use App\Models\MarkEntry;
+use App\Models\Student;
 use App\Models\User;
 use App\Repositories\StudentRepository;
 use App\Services\Audit\AuditLogger;
@@ -38,6 +41,8 @@ class ExportController extends Controller
             'staff' => $this->staff($user),
             'attendance' => $this->attendance($request, $user),
             'results' => $this->results($request, $user),
+            'placement-annual' => $this->placementAnnual($user),
+            'placement-accreditation' => $this->placementAccreditation($user),
             default => abort(404),
         };
 
@@ -121,5 +126,64 @@ class ExportController extends Controller
             ]);
 
         return [['subject', 'exam', 'registration_number', 'student', 'internal', 'external', 'total', 'grade', 'result', 'absent'], $rows];
+    }
+
+    /** One row per application: the annual placement register. */
+    private function placementAnnual(User $user): array
+    {
+        $this->placementExport($user);
+        $rows = JobApplication::query()->with(['student:id,name,registration_number,department_code', 'jobPosting.company'])
+            ->orderBy('id')->lazy(500)
+            ->map(fn (JobApplication $application) => [
+                $application->student?->department_code,
+                $application->student?->registration_number,
+                $application->student?->name,
+                $application->jobPosting?->company?->name,
+                $application->jobPosting?->title,
+                $application->status->value,
+                $application->jobPosting?->package_display,
+                $application->offer_ctc_lpa,
+                $application->assessment_score,
+                optional($application->applied_at)->toDateString(),
+            ]);
+
+        return [['department', 'registration_number', 'student', 'company', 'job', 'status', 'package', 'offer_ctc_lpa', 'assessment_percent', 'applied_on'], $rows];
+    }
+
+    /** One row per department: placed students against the cohort, for accreditation packs. */
+    private function placementAccreditation(User $user): array
+    {
+        $this->placementExport($user);
+        $students = Student::query()->get(['id', 'department_code']);
+        $applications = JobApplication::query()->with('student:id,department_code')->get();
+        $rows = $students->groupBy(fn (Student $student) => $student->department_code ?: 'Unassigned')
+            ->map(function ($group, $department) use ($applications) {
+                $ids = $group->pluck('id');
+                $own = $applications->whereIn('student_id', $ids);
+                $offers = $own->filter(fn (JobApplication $application) => in_array($application->status, [ApplicationStatus::Offered, ApplicationStatus::Placed], true))->count();
+                $placed = $own->where('status', ApplicationStatus::Placed)->unique('student_id')->count();
+                $cohort = $group->count();
+                $lpa = $own->where('status', ApplicationStatus::Placed)->pluck('offer_ctc_lpa')->filter(fn ($value) => $value !== null);
+
+                return [
+                    $department,
+                    $cohort,
+                    $offers,
+                    $placed,
+                    $cohort === 0 ? 0 : round($placed / $cohort * 100, 1),
+                    $lpa->isEmpty() ? null : round($lpa->avg(), 2),
+                ];
+            })->values();
+
+        return [['department', 'students', 'offers', 'placed_students', 'placement_percentage', 'average_offer_lpa'], $rows];
+    }
+
+    private function placementExport(User $user): void
+    {
+        abort_unless(
+            $user->can(CampusPermission::PLACEMENT_VIEW_RESULTS) && $user->roleEnum() !== UserRole::Student,
+            403,
+            'You cannot export placement reports.',
+        );
     }
 }
