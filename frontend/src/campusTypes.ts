@@ -78,7 +78,8 @@ export type CampusPermission =
   | 'staff.edit'
   | 'staff.delete'
   | 'fees.view'
-  | 'fees.manage';
+  | 'fees.manage'
+  | 'classes.view';
 
 export type StaffDesignationPreset = 'hod' | 'department_coordinator' | 'hr' | 'exam_coordinator' | 'efc';
 
@@ -101,6 +102,7 @@ const campusAdminPermissions: CampusPermission[] = [
   'profile.view',
   'demo.reset',
   'attendance.view',
+  'classes.view',
 ];
 
 export const campusRolePermissions: Record<CampusRole, CampusPermission[]> = {
@@ -133,6 +135,7 @@ export const campusRolePermissions: Record<CampusRole, CampusPermission[]> = {
     'reports.view',
     'profile.view',
     'attendance.view',
+    'classes.view',
   ],
   student: ['dashboard.view', 'marks.view', 'placement.view', 'placement.apply', 'announcements.view', 'profile.view', 'attendance.view'],
 };
@@ -167,6 +170,7 @@ export const campusPermissionLabels: Record<CampusPermission, string> = {
   'staff.delete': 'Remove department staff',
   'fees.view': 'Fees',
   'fees.manage': 'Record fee payments',
+  'classes.view': 'Classes',
 };
 
 export const campusStaffAssignablePermissions: CampusPermission[] = [

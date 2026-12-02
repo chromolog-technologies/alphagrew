@@ -80,8 +80,8 @@ export function StaffStudentCareer({ studentId }: { studentId: number }) {
   const [message, setMessage] = useState<string | null>(null);
 
   const load = () => {
-    workflowsApi.interviews(studentId).then((response) => setInterviews(response.data)).catch(() => undefined);
-    workflowsApi.notes(studentId).then((response) => setNotes(response.data)).catch(() => undefined);
+    workflowsApi.interviews(studentId).then((response) => setInterviews(Array.isArray(response.data) ? response.data : [])).catch(() => undefined);
+    workflowsApi.notes(studentId).then((response) => setNotes(Array.isArray(response.data) ? response.data : [])).catch(() => undefined);
   };
 
   useEffect(load, [studentId]);
