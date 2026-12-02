@@ -121,7 +121,7 @@ Never put AI provider keys in a `VITE_` variable: anything with that prefix is b
 | backend | `./vendor/bin/pint` | Formats PHP code |
 | backend | `php artisan migrate:fresh --seed` | Rebuilds the database with demo data |
 | backend | `php artisan route:list --path=api` | Lists API endpoints |
-| backend | `composer dev` | Runs server, queue, log viewer and Vite together |
+| backend | `composer dev` | Runs the API server, queue worker and log viewer together |
 | frontend | `npm run dev` | Dev server with hot reload |
 | frontend | `npm run lint` | TypeScript type check (`tsc --noEmit`) |
 | frontend | `npm test` | Runs Vitest tests |
